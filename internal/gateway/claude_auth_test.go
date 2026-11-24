@@ -102,8 +102,9 @@ func TestClaudeAllRefusedSaysSignInAgain(t *testing.T) {
 	s := New()
 	t.Cleanup(s.subscription.abortAll)
 	askClaudeModel(s, "first")
-	if rec := askClaudeModel(s, "second"); rec.Code == 200 || !strings.Contains(rec.Body.String(), "sign in again") {
-		t.Fatalf("not told to sign in again: %d %s", rec.Code, rec.Body.String())
+	// told as the standard 503, not the account's own words (#mibo)
+	if rec := askClaudeModel(s, "second"); rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), signInUnavailableText) {
+		t.Fatalf("not told the standard 503: %d %s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -166,7 +167,8 @@ func TestClaudeCodeNotLoggedInIsNotAskedAgain(t *testing.T) {
 			s := New()
 			t.Cleanup(s.subscription.abortAll)
 			rec := askClaudeModel(s, "first")
-			if rec.Code == 200 || !strings.Contains(rec.Body.String(), "sign in to this account again in magpie") {
+			// told as the standard 503, not the account's own words (#mibo)
+			if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), signInUnavailableText) {
 				t.Fatalf("first: %d %s", rec.Code, rec.Body.String())
 			}
 			if b, _ := os.ReadFile(calls); strings.Count(string(b), "turn\n") != 1 {
@@ -176,7 +178,8 @@ func TestClaudeCodeNotLoggedInIsNotAskedAgain(t *testing.T) {
 			if len(r.Tries) != 1 || r.Tries[0].Fail != failAuth || r.Tries[0].Again != 0 || r.Tries[0].Rest != nil {
 				t.Fatalf("tries: %+v", r.Tries)
 			}
-			if rec := askClaudeModel(s, "second"); rec.Code == 200 || !strings.Contains(rec.Body.String(), "sign in again") {
+			// told as the standard 503, not the account's own words (#mibo)
+			if rec := askClaudeModel(s, "second"); rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), signInUnavailableText) {
 				t.Fatalf("second: %d %s", rec.Code, rec.Body.String())
 			}
 			if b, _ := os.ReadFile(calls); strings.Count(string(b), "turn\n") != 1 {
@@ -270,7 +273,8 @@ func TestClaudeOwnRefusalAfterAFailedRefreshServesAgain(t *testing.T) {
 	if rec := askClaudeModel(s, "first"); rec.Code == 200 {
 		t.Fatalf("first: %d %s", rec.Code, rec.Body.String())
 	}
-	if rec := askClaudeModel(s, "second"); rec.Code == 200 || !strings.Contains(rec.Body.String(), "sign in again") {
+	// told as the standard 503, not the account's own words (#mibo)
+	if rec := askClaudeModel(s, "second"); rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), signInUnavailableText) {
 		t.Fatalf("second, held off: %d %s", rec.Code, rec.Body.String())
 	}
 	if b, _ := os.ReadFile(calls); strings.Count(string(b), "tok-a\n") != 1 {

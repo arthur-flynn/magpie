@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,7 +55,8 @@ func TestAutoVisionPassesOverASignedOutAccount(t *testing.T) {
 	s := New()
 	t.Cleanup(s.subscription.abortAll)
 	askClaudeModel(s, "first")
-	if rec := askClaudeModel(s, "second"); rec.Code == 200 || !strings.Contains(rec.Body.String(), "sign in again") {
+	// told as the standard 503, not the account's own words (#mibo)
+	if rec := askClaudeModel(s, "second"); rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), signInUnavailableText) {
 		t.Fatalf("the account isn't signed out: %d %s", rec.Code, rec.Body.String())
 	}
 	if m := AutoVision(); m != first {
