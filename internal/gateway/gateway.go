@@ -1353,11 +1353,12 @@ func (s *Server) Handler() http.Handler {
 	// the goroutine dump first, ahead of every lock the rest can be stuck
 	// on (dumpFirst)
 	// a socket's turns go through all of it again (socketEntry); a
-	// sign-in that has to be made again is told as a standard 503, the
-	// agent's Retry-After is bounded on the way out (retryCapped), and a
-	// caller the gateway is shared with isn't told how it was routed
+	// sign-in that has to be made again is told as a standard 503, a
+	// Factory account out of its plan's allowance as a 429, the agent's
+	// Retry-After is bounded on the way out (retryCapped), and a caller
+	// the gateway is shared with isn't told how it was routed
 	// (routingUntold)
-	return socketEntry(s.dumpFirst(retryCapped(signInUnavailable(s.counted(headerLogged(holdCatalog(corsGuard(callerGuard(routingUntold(readOnlyGuard(mux, keySurfaceGuard(mux, withCaller(keptBodyRequests(keyLimited(remoteHeld(agentHeld(s.keySessions(mux, s.keySlots(mux, mux)))))))))))))))))))
+	return socketEntry(s.dumpFirst(retryCapped(factoryQuotaAs429(signInUnavailable(s.counted(headerLogged(holdCatalog(corsGuard(callerGuard(routingUntold(readOnlyGuard(mux, keySurfaceGuard(mux, withCaller(keptBodyRequests(keyLimited(remoteHeld(agentHeld(s.keySessions(mux, s.keySlots(mux, mux))))))))))))))))))))
 }
 
 // artifactAPIRoutes are an artifact page's runtime (its _api), which
